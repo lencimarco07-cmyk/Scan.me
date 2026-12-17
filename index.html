@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner alimenti</title>
+</head>
+<body style="font-family:sans-serif;margin:0;padding:12px;text-align:center">
+<h2>Inquadra il codice a barre</h2>
+<div id="lettore" style="max-width:500px;margin:auto"></div>
+<p id="esito">Avvio fotocamera...</p>
+<p><input id="manuale" inputmode="numeric" placeholder="oppure scrivi il codice">
+<button id="invia">Invia</button></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+// INCOLLA QUI il tuo indirizzo che finisce con /exec
+const EXEC = 'https://script.google.com/macros/s/AKfycbw0RfovP3aZjfvVdKDptYc26b87XWJefIjs9QLA0_3GE6S8gDrMuo_7oHYxRA5MMLOv8w/exec';
+
+const esito = document.getElementById('esito');
+const F = Html5QrcodeSupportedFormats;
+const lettore = new Html5Qrcode('lettore', {
+  formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E],
+  experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+});
+let ultimo = '', volte = 0, fatto = false;
+
+function invia(codice) {
+  if (!EXEC.endsWith('/exec')) { esito.textContent = 'Manca il link /exec nel file'; return; }
+  fatto = true;
+  esito.textContent = 'Letto ' + codice + ', salvo...';
+  location.href = EXEC + '?codice=' + encodeURIComponent(codice);
+}
+
+lettore.start(
+  { facingMode: 'environment' },
+  { fps: 15,
+    qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.45) }),
+    videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
+  codice => {
+    if (fatto) return;
+    volte = codice === ultimo ? volte + 1 : 1;
+    ultimo = codice;
+    if (volte >= 2) invia(codice);   // due letture uguali = meno errori
+  }
+).then(() => esito.textContent = 'Tieni il codice nel riquadro, a circa 15 cm')
+ .catch(e => esito.textContent = 'Fotocamera non disponibile: ' + e);
+
+document.getElementById('invia').onclick = () => {
+  const c = document.getElementById('manuale').value.replace(/\D/g, '');
+  if (c) invia(c);
+};
+</script>
+</body>
+</html>
